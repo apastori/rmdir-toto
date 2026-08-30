@@ -1,0 +1,52 @@
+---
+description: README.md content requirements for rmdir-toto
+globs: ["README.md"]
+alwaysApply: false
+---
+
+# README Requirements
+
+Keep `README.md` user-focused. Align with `project-overview.mdc` and `implementation.mdc`.
+
+## Required sections (order)
+
+1. **Title & description** — GNU `rmdir`-like; removes empty directories via `rmdir(2)`. `-p` ancestor walk stopping silently at the first non-empty parent. Every operand processed independently; failures don't stop the rest.
+
+2. **Build**
+   - `make`, `make debug`, `make test`, `make clean`, optional `make install`
+   - Artefacts under `build/` (`build/rmdir-toto`, `build/rmdir-toto-debug`, `build/tests/test_core`)
+   - **Linux:** `make clean && make`
+   - **Windows:** MSYS2 **UCRT64** terminal; `pacman -S make mingw-w64-ucrt-x86_64-gcc`; note Git Bash needs UCRT `bin` before Anaconda on `PATH`
+   - Native Windows `.exe` runs in UCRT64, Git Bash, cmd, PowerShell
+
+3. **Usage**
+   - `-p` / `--parents`, `-v` / `--verbose`, `--ignore-fail-on-non-empty`
+   - `--help` and `--version` (no single-dash forms — matches real GNU `rmdir`)
+   - help anywhere in argv wins over version
+   - Multiple `DIRECTORY` operands, continue-on-error semantics
+   - Examples use `./build/rmdir-toto`
+   - Note the distinction between `--ignore-fail-on-non-empty` (suppresses the error for a *named* operand) and `-p` (actively walks and removes now-empty *ancestors*)
+
+4. **Exit codes**
+   - `0`: help, version, or all operands removed
+   - `1`: any operand failed (non-empty, missing, permission, etc.); stderr format `rmdir-toto: <context>: <reason>`
+
+5. **Layout** — brief tree matching actual repo (include `LICENSE.txt`, `c_version.txt`):
+   - `include/rmdir_toto.h` + `rmdir_toto_*.h`
+   - `src/main.c` + `rmdir_toto_{emit,remove,cli}.c`
+   - `tests/test_runner.c` + `test_strip_*.c` → binary `build/tests/test_core`
+   - `build/` — object/binary output; dirs kept via `.gitkeep`, artefacts gitignored
+
+## Do not document in README
+
+- Internal chain-of-thought comment blocks
+- `-Werror` flag rationale (lives in `Makefile` comments)
+- Author/licence banners on `--version` (binary prints `rmdir-toto <version>` only)
+
+## Style
+
+- Fenced `sh` blocks for commands.
+- No emojis unless the user asks.
+- Keep prose minimal.
+
+

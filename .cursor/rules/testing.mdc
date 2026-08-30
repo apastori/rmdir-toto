@@ -1,0 +1,73 @@
+---
+description: Unit test layout and conventions for rmdir-toto (strip_last_component)
+globs: ["tests/**/*.c", "tests/**/*.h", "Makefile"]
+alwaysApply: false
+---
+
+# Testing — rmdir-toto
+
+## Scope
+
+The Makefile `test` target builds and runs **`build/tests/test_core`** (or `build/tests/test_core.exe` on Windows).
+
+Tests cover **`strip_last_component()`** only. There are **no** subprocess/integration tests in-tree; actual `rmdir(2)` calls and the `-p` walk are not unit-tested.
+
+## Layout
+
+| File | Role |
+|------|------|
+| `tests/test_runner.c` | `main()` — invokes all suites in fixed order |
+| `tests/test_strip_two_level.c` / `.h` | `"a/b"` → `"a"`, returns `true` |
+| `tests/test_strip_multi_level.c` / `.h` | repeated calls on `"a/b/c"` walk to `"a/b"`, then `"a"`, then `false` |
+| `tests/test_strip_trailing_slash.c` / `.h` | trailing slash(es), e.g. `"a/b/"`, collapse before stripping to `"a"` |
+| `tests/test_strip_no_parent.c` / `.h` | single component, e.g. `"a"`, returns `false`, unchanged |
+| `tests/test_strip_root.c` / `.h` | `"/"` returns `false`, unchanged |
+
+One scenario per `.c` / `.h` pair; headers declare the test function for `test_runner.c`.
+
+## Framework
+
+- No external framework — plain C with `<assert.h>`.
+- Each case prints `PASS: <descriptive name>` on success.
+- `assert()` failure → `abort()` → non-zero exit from `make test`.
+
+## Build (from `Makefile`)
+
+Objects and the test binary live under `build/tests/`:
+
+```makefile
+TEST_CORE := build/tests/test_core
+# $(TEST_BUILD_DIR)/%.o ← tests/%.c
+# link $(TEST_CORE) from $(TEST_OBJS)
+test: $(TEST_CORE)
+	./$(TEST_CORE)
+```
+
+`strip_last_component()` comes from `#include "rmdir_toto.h"` in each test file — **no link with `src/*.c`**.
+
+## Required cases (behaviour)
+
+1. Two-level relative path: `"a/b"` → `"a"`, `true`.
+2. Multi-level: `"a/b/c"` walked down to `"a/b"`, then `"a"`, then `false`.
+3. Trailing slash(es): `"a/b/"` → `"a"` (slashes collapsed first).
+4. Single component / no parent: `"a"` → unchanged, `false`.
+5. Root: `"/"` → unchanged, `false`.
+
+## Adding tests
+
+- Add `tests/test_strip_<name>.c` + `.h`, declare runner function in `.h`, call from `test_runner.c`, append to `TEST_SRCS` in `Makefile`.
+- Keep tests allocation-free; stack buffers only.
+
+## Manual smoke tests (not automated)
+
+After `make`:
+
+```sh
+./build/rmdir-toto --version
+./build/rmdir-toto --help
+mkdir -p a/b/c && ./build/rmdir-toto -p a/b/c    # expect a, a/b, a/b/c all removed, exit 0
+mkdir empty_dir && ./build/rmdir-toto -v empty_dir   # expect a removal message, exit 0
+mkdir nonempty_dir && touch nonempty_dir/f && ./build/rmdir-toto nonempty_dir   # expect stderr error, exit 1
+./build/rmdir-toto no_such_dir                    # expect ENOENT stderr error, exit 1
+```
+

@@ -1,0 +1,76 @@
+---
+description: Project identity, purpose, and high-level goals for `rmdir-toto`
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# rmdir-toto — Project Overview
+
+## What This Project Is
+
+`rmdir-toto` is a faithful CLI replica of the GNU Core Utilities `rmdir` command.
+It removes one or more **empty** directories named on the command line, via the `rmdir(2)` syscall — nothing else. It has no relation to recursive removal (that's `rm-toto`'s job).
+
+Each operand is processed independently, left to right; a failure on one does not stop the rest, but does make the final exit status non-zero.
+
+## Binary Name
+
+The compiled binary must always be named **`rmdir-toto`**. Never rename it.
+On Windows, MinGW may also emit `rmdir-toto.exe`; that is the same program.
+
+## Platforms
+
+| Platform | Build environment | Notes |
+|----------|-------------------|-------|
+| **Linux** | `gcc`/`clang` + GNU Make | `rmdir(2)` directly |
+| **Windows** | **MSYS2 UCRT64** (recommended) | Native Windows `.exe`; `rmdir()` maps to `RemoveDirectoryW` under the POSIX emulation layer |
+| **Git Bash** | Works if `/c/msys64/ucrt64/bin` is **before** Anaconda on `PATH` | Same binary as UCRT64; see `toolchain-structure.mdc` |
+
+Binaries are **not portable** across OSes — build separately on Linux and on Windows. Note NTFS refuses removal of a directory with an open handle (including a shell's own CWD reference) more aggressively than typical Linux behaviour — this is filesystem/OS behaviour, not something `rmdir-toto` compensates for.
+
+## Scope — Keep It Minimal
+
+Supporting behaviour:
+
+- Built-in `--help` and `--version` (detected anywhere in `argv`; help wins if both appear) — GNU `rmdir` has no single-dash forms of either, so neither does `rmdir-toto`
+- `-p` / `--parents` — remove the named directory, then walk up removing now-empty ancestors, stopping silently at the first non-empty or otherwise unremovable parent
+- `-v` / `--verbose` — print a message for each directory actually removed
+- `--ignore-fail-on-non-empty` — suppress the error/exit-status contribution when a **named** operand turns out non-empty (does not touch the `-p` walk)
+
+**Do not add**:
+
+- Recursive removal of non-empty directories — that's `rm-toto`'s job
+- `-f` / `--force` — real `rmdir` has no force flag; there's nothing to force past
+- Interactive or TUI modes
+- Logging or debug output in normal operation
+- Any feature that would break GNU `rmdir` behavioural compatibility
+
+## Behavioural Contract
+
+| Invocation | Output |
+|---|---|
+| `rmdir-toto empty_dir` | removes `empty_dir`; exit `0` |
+| `rmdir-toto a b c` | attempts each independently; continues past failures; exit `1` if any failed |
+| `rmdir-toto nonempty_dir` | stderr `rmdir-toto: nonempty_dir: Directory not empty`; exit `1` |
+| `rmdir-toto -p a/b/c` | removes `a/b/c`, then `a/b`, then `a`, stopping silently on the first non-empty ancestor |
+| `rmdir-toto -v empty_dir` | prints a removal message for `empty_dir`; exit `0` |
+| `rmdir-toto --ignore-fail-on-non-empty nonempty_dir` | no error reported for the non-emptiness; exit `0` |
+| `rmdir-toto --version` | prints `rmdir-toto <version>\n`, exits `0` |
+| `rmdir-toto --help` | prints usage on stdout, exits `0` |
+| `rmdir-toto` (no operands) | usage error on stderr, exit `1` |
+
+## Exit Codes
+
+| Code | Meaning |
+|------|---------|
+| `0` | `--help`, `--version`, or every operand removed successfully |
+| `1` | Any operand failed, including "missing operand" |
+
+## Project Layout (summary)
+
+include/ — rmdir_toto.h + rmdir_toto_{emit,remove,cli}.h
+src/ — main.c + rmdir_toto_{emit,remove,cli}.c
+tests/ — test_runner.c + test_strip_*.c / .h
+build/ — objects + binaries; dirs via .gitkeep, artefacts gitignored
+
+See `implementation.mdc`, `toolchain-structure.mdc`, and `testing.mdc` for detail.

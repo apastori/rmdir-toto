@@ -1,0 +1,77 @@
+---
+description: C code style, formatting, naming, and quality rules for rmdir-toto
+globs: ["src/**/*.c", "include/**/*.h", "tests/**/*.c", "tests/**/*.h", "Makefile"]
+alwaysApply: false
+---
+
+# Code Style & Quality
+
+## Standard & flags
+
+- **C11** (`-std=c11`)
+- `-Wall -Wextra -Wpedantic -Werror`
+- `-D_POSIX_C_SOURCE=200809L`
+- Zero warnings — all treated as errors
+
+## Formatting
+
+- **Indentation:** 4 spaces. No tabs.
+- **Function definitions:** opening brace on its own line.
+- **Line length:** prefer ≤80 characters where practical.
+- **Files end with a single newline.**
+
+## Module conventions
+
+- **`src/main.c`** stays thin — wiring only; no removal logic, no option semantics beyond dispatch.
+- **`include/rmdir_toto.h`** — `static inline strip_last_component()` is intentional (shared by `rmdir_toto_remove.c` and tests without linking `src/`).
+- **One concern per `src/rmdir_toto_*.c`** — do not collapse back into a monolith without reason.
+- **Platform code:** none expected. `rmdir(2)` is available under MSYS2 UCRT64's POSIX emulation layer without a compatibility shim; do not add `#if defined(_WIN32)` guards unless a genuine behavioral divergence is found and documented.
+
+## Naming
+
+| Kind | Style | Examples |
+|------|-------|----------|
+| Functions | `snake_case` | `rmdir_toto_run`, `remove_directory`, `strip_last_component` |
+| Macros / constants | `UPPER_SNAKE_CASE` | `RMDIR_TOTO_PATH_MAX`, `RMDIR_TOTO_VERSION_STRING` |
+| Headers | `RMDIR_TOTO_*_H` guards | `RMDIR_TOTO_H`, `RMDIR_TOTO_CLI_H` |
+
+Public API prefix: **`rmdir_toto_`** for module entry points; `strip_last_component` is the spec name for the inline helper.
+
+## Memory
+
+- **All paths:** stack only — bounded `char` buffers sized to `RMDIR_TOTO_PATH_MAX`; no heap.
+- No `malloc`/`calloc`/`realloc` in-tree.
+
+## Removal loop rules (`rmdir_toto_remove.c`)
+
+- `rmdir(pathname)` per operand; on `-p`, followed by an in-place `strip_last_component()` walk calling `rmdir()` on each ancestor.
+- Verbose output (`-v`) uses `write(STDOUT_FILENO, …)`, per project convention, not `printf`/`puts`.
+- A `write()` failure on a verbose message (e.g. `EPIPE`) is non-fatal — stop emitting further verbose lines but continue processing remaining operands and preserve the accumulated exit status.
+- Never recurse into a directory's contents — that is `rm -r`'s job, not `rmdir-toto`'s.
+
+## Errors
+
+- **stderr only:** `rmdir-toto: <context>: <strerror(errno)>`
+- Implemented in `rmdir_toto_emit.c`
+- One line per failed operand; processing continues to the next operand (no stop-at-first-failure).
+
+## Comments
+
+- Chain-of-thought block at top of each `src/*.c` and test file (see existing files).
+- Contract comments on non-trivial functions: preconditions, postconditions, return value, error behaviour.
+- Comment non-obvious decisions (buffer sizing, the `-p` stop condition); not obvious code.
+
+## Tests
+
+- Plain `assert()` — no external test framework.
+- One scenario per `tests/test_strip_*.c`; runner in `tests/test_runner.c`.
+- Print `PASS: <name>` on success.
+
+## What not to do
+
+- Do not compile as C++.
+- Do not link libraries beyond libc.
+- Do not use unbounded `strcpy`/`strcat`/`sprintf` on path buffers — use bounded copies with explicit length checks.
+- Do not ignore `rmdir()`'s return value or `errno`.
+- Do not add `-h`/`-v`-as-help shortcuts — GNU `rmdir` itself has no single-dash `--help`/`--version` forms; don't invent any.
+- Do not implement recursive removal or add `-f`/`--force` — real `rmdir` has neither; scope stays to empty-directory removal only.

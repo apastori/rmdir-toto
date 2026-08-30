@@ -1,0 +1,97 @@
+---
+description: Canonical C11 implementation for rmdir-toto — module layout, removal loop, -p ancestor walk, and exit behaviour
+globs: ["src/**/*.c", "include/**/*.h"]
+alwaysApply: false
+---
+
+# rmdir-toto — Implementation (C11)
+
+## Module layout
+
+| Path | Role |
+|------|------|
+| `include/rmdir_toto.h` | `RMDIR_TOTO_PATH_MAX`, `RMDIR_TOTO_VERSION_STRING`, `RMDIR_TOTO_EXIT_*` enum, `strip_last_component()` (`static inline`), `rmdir_toto_run()` declaration |
+| `include/rmdir_toto_emit.h` | `rmdir_toto_emit_error()` |
+| `include/rmdir_toto_remove.h` | `remove_directory()`, `remove_with_parents()` |
+| `include/rmdir_toto_cli.h` | `scan_meta_flags()`, `parse_options()`, `print_help()`, `print_version()` |
+| `src/main.c` | `main()` only — dispatch help/version, parse options, call `rmdir_toto_run()` |
+| `src/rmdir_toto_emit.c` | stderr diagnostics: `rmdir-toto: <context>: <strerror(errno)>` |
+| `src/rmdir_toto_remove.c` | `rmdir_toto_run()`, `remove_directory()`, `remove_with_parents()`, the `-p` ancestor walk |
+| `src/rmdir_toto_cli.c` | Option scan/parse, help/version text |
+
+Each `.c` file opens with a **chain-of-thought comment block** (responsibility, syscalls, heap usage, C standard). Preserve that pattern when adding files.
+
+## C standard
+
+**ISO C11** (`-std=c11`), `-D_POSIX_C_SOURCE=200809L` for Linux POSIX.1-2008 (`rmdir`, etc.).
+
+## Path handling (`strip_last_component`)
+
+`RMDIR_TOTO_PATH_MAX` bounds all stack path buffers used for the `-p` ancestor walk.
+
+`strip_last_component()` is a pure, in-place, `dirname`-like helper: it collapses trailing `/` characters, then truncates the string at the last remaining `/`. It performs no filesystem access and no `..`/symlink resolution — it is a literal string operation, matching the no-heap, testable-core convention shared with `fill_buffer()` in the sibling `-toto` projects.
+
+## `-p` ancestor walk (`remove_with_parents`)
+
+1. `rmdir()` the named operand.
+2. If that succeeds, repeatedly: `strip_last_component()` the path, `rmdir()` the result.
+3. Stop **silently** (not an error) the first time an ancestor `rmdir()` fails with `ENOTEMPTY` — this is a normal terminating condition, analogous to `mkdir -p`'s treatment of `EEXIST`, but inverted.
+4. Stop **with an error** if an ancestor `rmdir()` fails for any other reason (e.g. `EACCES`) — do not continue further up the chain.
+5. Stop once `strip_last_component()` reports no further parent (single component or root reached).
+
+## Removal loop (`src/rmdir_toto_remove.c`)
+
+**Allowed:**
+
+- `rmdir(pathname)` per operand, and per ancestor under `-p`
+- Bounded stack path buffers, manipulated via `strip_last_component()`
+- `write(STDOUT_FILENO, …)` for `-v` verbose lines, per project convention
+
+**Forbidden:**
+
+- `unlink()` or any descent into directory contents (that's `rm-toto`'s job)
+- `malloc` / `calloc` / `realloc`
+- `printf` / `fprintf` / `puts` / `fputs` / `fwrite` for verbose output — use raw `write()`
+
+Every operand is attempted independently, left to right; a failure on one operand does not stop processing of the rest (matches GNU `rmdir` and the sibling `mkdir-toto`/`rm-toto` continue-on-error convention).
+
+## Signals
+
+No custom signal handling is installed. `rmdir-toto` is a short-lived, non-looping process (unlike `yes-toto`); default `SIGINT`/`SIGPIPE` disposition is sufficient. The one place a broken pipe can occur — a `-v` message write — is handled locally as described above, not via a signal handler.
+
+## Exit codes
+
+| Code | Constant | Meaning |
+|------|----------|---------|
+| `0` | `RMDIR_TOTO_EXIT_OK` | `--help`, `--version`, or every operand removed successfully |
+| `1` | `RMDIR_TOTO_EXIT_FAILURE` | At least one operand failed (including "missing operand" with no `DIRECTORY` args given) |
+
+## Error messages
+
+All diagnostics on **stderr**, one line per failed operand:
+
+`rmdir-toto: <context>: <strerror(errno)>`
+
+Never print errors to stdout.
+
+## Argument parsing (`src/rmdir_toto_cli.c`, `src/rmdir_toto_remove.c`)
+
+1. Scan **all** `argv[1…]`: exact `--help` → help + exit 0 (**wins** over version).
+2. Else exact `--version` → `rmdir-toto <version>\n` + exit 0.
+3. Else parse recognized options — `-p`/`--parents`, `-v`/`--verbose`, `--ignore-fail-on-non-empty` — from the leading run of `argv`.
+4. Remaining arguments are `DIRECTORY` operands, processed independently, left to right.
+5. No `DIRECTORY` operands → usage error to stderr, exit `1`.
+6. `--ignore-fail-on-non-empty` suppresses only the exit-status/error contribution of a **named** operand being non-empty; it does not touch the `-p` ancestor walk's own (already-silent) `ENOTEMPTY` stop.
+
+## `strip_last_component()` contract
+
+In `include/rmdir_toto.h`:
+
+- **Precondition:** `path` is non-NULL and NUL-terminated; `len == strlen(path)` and `len > 0`.
+- **Postcondition (returns `true`):** `path` has been truncated in place to its parent directory string (trailing slashes collapsed first).
+- **Postcondition (returns `false`):** `path` names a single component with no parent to strip to (e.g. `"a"`, `"/"`, `"."`) — left unchanged.
+- **`len != strlen(path)`:** precondition violated — **undefined**.
+
+## Naming
+
+Public run entry point: **`rmdir_toto_run()`** (not bare `run`).
