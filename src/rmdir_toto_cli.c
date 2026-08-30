@@ -32,31 +32,42 @@ rmdir_toto_meta scan_meta_flags(int argc, char **argv)
     return result;
 }
 
-int parse_options(int argc, char **argv, rmdir_toto_options *opts)
+static void init_options(rmdir_toto_options *opts)
 {
-    int i;
-
     opts->parents = false;
     opts->verbose = false;
     opts->ignore_fail_on_non_empty = false;
     opts->first_operand = -1;
+}
+
+int parse_options(int argc, char **argv, rmdir_toto_options *opts)
+{
+    int i;
+
+    init_options(opts);
 
     for (i = 1; i < argc; i++) {
         const char *arg = argv[i];
 
+        // If the argument does not start with '-' or is a single '-', it is an operand
         if (arg[0] != '-' || arg[1] == '\0') {
             opts->first_operand = i;
             return 0;
         }
 
-        /* Lone "-" is an operand (unusual but not an option). */
+        // Lone "-" is an operand (unusual but not an option).
         if (strcmp(arg, "-") == 0) {
             opts->first_operand = i;
             return 0;
         }
 
         if (strcmp(arg, "--") == 0) {
-            opts->first_operand = (i + 1 < argc) ? i + 1 : -1;
+            if (i + 1 < argc) {
+                opts->first_operand = i + 1;
+            } 
+            if (i + 1 >= argc) {
+                opts->first_operand = -1;
+            }
             return 0;
         }
 
