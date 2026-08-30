@@ -13,8 +13,7 @@
 #include "test_strip_no_parent.h"
 #include "test_strip_root.h"
 
-int
-main(void)
+int main(void)
 {
     test_strip_two_level();
     test_strip_multi_level();

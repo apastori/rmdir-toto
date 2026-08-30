@@ -14,8 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void
-test_strip_no_parent(void)
+void test_strip_no_parent(void)
 {
     char path[] = "a";
     bool ok;

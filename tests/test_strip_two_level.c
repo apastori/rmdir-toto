@@ -14,8 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void
-test_strip_two_level(void)
+void test_strip_two_level(void)
 {
     char path[] = "a/b";
     bool ok;

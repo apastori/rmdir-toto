@@ -14,8 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void
-test_strip_root(void)
+void test_strip_root(void)
 {
     char path[] = "/";
     bool ok;

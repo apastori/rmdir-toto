@@ -14,8 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void
-test_strip_trailing_slash(void)
+void test_strip_trailing_slash(void)
 {
     char path[] = "a/b/";
     bool ok;
