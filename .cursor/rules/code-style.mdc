@@ -16,7 +16,9 @@ alwaysApply: false
 ## Formatting
 
 - **Indentation:** 4 spaces. No tabs.
-- **Function definitions:** opening brace on its own line.
+- **Function definitions:** return type and function name on the same line;
+  opening brace on its own line. Do not put the return type alone on the
+  line above the name.
 - **Line length:** prefer ≤80 characters where practical.
 - **Files end with a single newline.**
 
