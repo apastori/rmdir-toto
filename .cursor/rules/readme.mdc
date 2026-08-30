@@ -16,7 +16,7 @@ Keep `README.md` user-focused. Align with `project-overview.mdc` and `implementa
    - `make`, `make debug`, `make test`, `make clean`, optional `make install`
    - Artefacts under `build/` (`build/rmdir-toto`, `build/rmdir-toto-debug`, `build/tests/test_core`)
    - **Linux:** `make clean && make`
-   - **Windows:** MSYS2 **UCRT64** terminal; `pacman -S make mingw-w64-ucrt-x86_64-gcc`; note Git Bash needs UCRT `bin` before Anaconda on `PATH`
+   - **Windows:** MSYS2 **UCRT64** terminal; `pacman -S make mingw-w64-ucrt-x86_64-gcc`; note Git Bash needs UCRT `bin` early on `PATH`
    - Native Windows `.exe` runs in UCRT64, Git Bash, cmd, PowerShell
 
 3. **Usage**

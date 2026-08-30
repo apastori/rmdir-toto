@@ -24,7 +24,7 @@ On Windows, MinGW may also emit `rmdir-toto.exe`; that is the same program.
 |----------|-------------------|-------|
 | **Linux** | `gcc`/`clang` + GNU Make | `rmdir(2)` directly |
 | **Windows** | **MSYS2 UCRT64** (recommended) | Native Windows `.exe`; `rmdir()` maps to `RemoveDirectoryW` under the POSIX emulation layer |
-| **Git Bash** | Works if `/c/msys64/ucrt64/bin` is **before** Anaconda on `PATH` | Same binary as UCRT64; see `toolchain-structure.mdc` |
+| **Git Bash** | Works if `/c/msys64/ucrt64/bin` is **early** on `PATH` | Same binary as UCRT64; see `toolchain-structure.mdc` |
 
 Binaries are **not portable** across OSes — build separately on Linux and on Windows. Note NTFS refuses removal of a directory with an open handle (including a shell's own CWD reference) more aggressively than typical Linux behaviour — this is filesystem/OS behaviour, not something `rmdir-toto` compensates for.
 
