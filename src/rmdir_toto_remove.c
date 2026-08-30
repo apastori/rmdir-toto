@@ -134,19 +134,23 @@ int rmdir_toto_run(int argc, char **argv, const rmdir_toto_options *opts)
     verbose_ok = true;
 
     for (i = opts->first_operand; i < argc; i++) {
-        bool ok;
+        bool dir_removed;
 
+        dir_removed = false;
+        
         if (opts->parents) {
-            ok = remove_with_parents(argv[i], opts->verbose,
+            dir_removed = remove_with_parents(argv[i], opts->verbose,
                                      opts->ignore_fail_on_non_empty,
                                      &verbose_ok);
-        } else {
-            ok = remove_directory(argv[i], opts->verbose,
+        } 
+
+        if (!opts->parents) {
+            dir_removed = remove_directory(argv[i], opts->verbose,
                                   opts->ignore_fail_on_non_empty,
                                   &verbose_ok);
         }
 
-        if (!ok) {
+        if (!dir_removed) {
             status = RMDIR_TOTO_EXIT_FAILURE;
         }
     }
