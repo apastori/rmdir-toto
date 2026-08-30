@@ -1,0 +1,37 @@
+rmdir-toto — C language / toolchain notes
+=========================================
+
+Language
+--------
+ISO C11 (-std=c11).
+
+Feature-test macro
+------------------
+-D_POSIX_C_SOURCE=200809L
+  Selects POSIX.1-2008 interfaces used by this project (rmdir, write, etc.).
+
+Compiler
+--------
+The Makefile selects gcc if present on PATH, otherwise clang:
+
+  CC := $(shell command -v gcc >/dev/null 2>&1 && echo gcc || echo clang)
+
+Required warning flags (treated as errors):
+
+  -Wall -Wextra -Wpedantic -Werror
+
+Release optimisation: -O2
+Debug: -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
+
+Dependencies
+------------
+libc only. No extra -l flags. No C++.
+
+Platforms
+---------
+Linux: gcc or clang + GNU Make.
+Windows: MSYS2 UCRT64 (mingw-w64-ucrt-x86_64-gcc) recommended.
+  Under UCRT, rmdir() maps to RemoveDirectoryW via the POSIX layer.
+Git Bash: put /c/msys64/ucrt64/bin early on PATH before building.
+
+Binaries are not portable across operating systems; build on each target OS.
